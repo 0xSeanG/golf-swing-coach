@@ -44,3 +44,12 @@ relay/test.mjs         local checks of the relay's guards (node test.mjs)
 GolfKit's public pages give the flow (start, upload to a signed URL, status, results) and the tool names, but not every field name in each response. The app reads the documented names (`jobId`, `upload.url`, `status`, `keyFrameImages`, `displayValue`, tour range, verdict) and tolerates common variants for the rest. Each result screen has a Raw responses panel, so the first real analysis will show exactly what came back. If `start_swing_analysis` needs a field (such as camera view), GolfKit rejects the call before charging and names the field; add it under Setup > Advanced.
 
 Data note from GolfKit: Grassy keeps uploaded videos and results and may use them to improve its models. The app asks once before the first upload, and Delete in History calls `delete_swing_analysis`.
+
+## Using your own key on one phone (no relay)
+
+Setup > Connection > **My key on this phone**. Paste the key, tap **Save key**, then **Check key**.
+The key is kept only in that browser's local storage and sent only to `https://api.golfkit.dev`.
+It is never in this repo. Anyone holding the unlocked phone could read it, so use a test key or a
+small balance. **Clear key** removes it. **Check key** sends an unknown field to `get_swing_status`,
+which GolfKit rejects before charging, so it tells you whether GolfKit accepts calls from a web page.
+If it says the browser could not reach GolfKit, or the video upload is refused, use the relay.

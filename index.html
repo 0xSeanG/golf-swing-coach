@@ -153,7 +153,7 @@ pre{overflow-x:auto;font-size:12.5px;background:var(--soft);border-radius:10px;p
 
 <main class="wrap">
  <section id="v-analyze">
-  <div class="banner" id="demoBanner"><b>Demo mode.</b> Results here are sample data. Add your relay in Setup to analyze real swings.</div>
+  <div class="banner" id="demoBanner"><b>Demo mode.</b> Results here are sample data. Connect in Setup to analyze real swings.</div>
 
   <div class="card" id="newCard" hidden>
    <h2>New swing</h2>
@@ -199,12 +199,23 @@ pre{overflow-x:auto;font-size:12.5px;background:var(--soft);border-radius:10px;p
  <section id="v-setup" hidden>
   <div class="card">
    <h2>Connection</h2>
-   <p>Your GolfKit key lives only in your private relay. This page holds the relay's address and its passcode, never the key.</p>
-   <label class="f" for="relay">Relay address</label>
-   <input type="url" id="relay" placeholder="https://swing-relay.example.workers.dev" autocomplete="off" spellcheck="false">
-   <label class="f" for="pass">Relay passcode</label>
-   <input type="password" id="pass" autocomplete="off">
-   <div class="row"><button class="btn" id="save" type="button">Save</button><button class="btn ghost" id="test" type="button">Test connection</button></div>
+   <div class="seg" id="segConn" role="group" aria-label="How to reach GolfKit">
+    <button type="button" data-v="relay">My relay (recommended)</button><button type="button" data-v="direct">My key on this phone</button>
+   </div>
+   <div id="relayBox">
+    <p style="margin-top:12px">Your GolfKit key lives only in your private relay. This page holds the relay's address and its passcode, never the key.</p>
+    <label class="f" for="relay">Relay address</label>
+    <input type="url" id="relay" placeholder="https://swing-relay.example.workers.dev" autocomplete="off" spellcheck="false">
+    <label class="f" for="pass">Relay passcode</label>
+    <input type="password" id="pass" autocomplete="off">
+    <div class="row"><button class="btn" id="save" type="button">Save</button><button class="btn ghost" id="test" type="button">Test connection</button></div>
+   </div>
+   <div id="keyBox" hidden>
+    <p style="margin-top:12px">Your key is saved only in this browser on this device and sent only to api.golfkit.dev. It is never in the site's code or repo. Anyone with this unlocked phone, or a script running on this page, could read it, so use a test key or one with a small balance.</p>
+    <label class="f" for="gkKey">GolfKit API key</label>
+    <input type="password" id="gkKey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your key here">
+    <div class="row"><button class="btn" id="saveKey" type="button">Save key</button><button class="btn ghost" id="checkKey" type="button">Check key</button><button class="btn warn" id="clearKey" type="button">Clear key</button></div>
+   </div>
    <p class="pmsg" id="setupMsg"></p>
    <p class="small" id="balance"></p>
   </div>
@@ -249,9 +260,14 @@ const K = {set:'swingcoach.v1.settings', hist:'swingcoach.v1.history', demo:'swi
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
-const S = Object.assign({relay:'', pass:'', mode:'demo', view:'face_on', club:'Mid iron', hand:'right', consent:false, startArgs:'{}', balance:null}, load(K.set, {}));
+const S = Object.assign({conn:'relay', relay:'', pass:'', mode:'demo', view:'face_on', club:'Mid iron', hand:'right', consent:false, startArgs:'{}', balance:null}, load(K.set, {}));
 const saveS = () => store(K.set, S);
-const live = () => S.mode === 'live' && /^https:\/\//.test(S.relay);
+const KEYSLOT = 'swingcoach.v1.key';
+const getKey = () => { try { return localStorage.getItem(KEYSLOT) || ''; } catch { return ''; } };
+const direct = () => S.conn === 'direct';
+const live = () => S.mode === 'live' && (direct() ? !!getKey() : /^https:\/\//.test(S.relay));
+const GK = 'https://api.golfkit.dev/v1/tools/';
+const BLOCKED = 'This browser could not reach GolfKit directly, which usually means GolfKit does not accept calls from web pages. The relay is needed for live swings.';
 
 /* ---------- tolerant readers for GolfKit responses ---------- */
 const isObj = o => o && typeof o === 'object' && !Array.isArray(o);
@@ -380,7 +396,12 @@ function dropHist(id) { for (const k of [K.hist, K.demo]) store(k, load(k, []).f
 const base = () => S.relay.replace(/\/+$/, '');
 let lastCost = 0;
 async function tool(name, args) {
-  const r = await fetch(base() + '/tool/' + name, {method:'POST', headers:{'content-type':'application/json','x-coach-pass':S.pass}, body: JSON.stringify(args || {})});
+  let r;
+  try {
+    r = direct()
+      ? await fetch(GK + name, {method:'POST', headers:{'content-type':'application/json', 'authorization':'Bearer ' + getKey()}, body: JSON.stringify(args || {}), referrerPolicy:'no-referrer', credentials:'omit'})
+      : await fetch(base() + '/tool/' + name, {method:'POST', headers:{'content-type':'application/json','x-coach-pass':S.pass}, body: JSON.stringify(args || {})});
+  } catch { throw new Error(direct() ? BLOCKED : 'Could not reach the relay.'); }
   const j = await r.json().catch(() => ({}));
   const u = j.usage || j.error?.usage;
   if (u) { lastCost += num(u.costMicros) || 0; if (num(u.balanceMicros) != null) { S.balance = num(u.balanceMicros); saveS(); } }
@@ -401,7 +422,7 @@ async function upload(job, file, onp) {
   const up = job.upload || {}, ct = file.type || 'video/mp4';
   const hdr = isObj(up.headers) ? up.headers : {'content-type': ct};
   try { if (!up.url) throw new TypeError('no url'); await put(up.url, file, hdr, up.method, onp); return; }
-  catch (e) { if (!(e instanceof TypeError) || !job.relayUpload?.token) throw e; }
+  catch (e) { if (e instanceof TypeError && direct()) throw new Error('The video store did not accept an upload straight from this page, so the relay is needed for live swings.'); if (!(e instanceof TypeError) || !job.relayUpload?.token) throw e; }
   await put(base() + '/upload', file, {'content-type': ct, 'x-coach-pass': S.pass, 'x-upload-token': job.relayUpload.token}, 'PUT', onp);
 }
 const wait = s => new Promise(r => setTimeout(r, s * 1000));
@@ -540,12 +561,13 @@ function renderHist() {
   drawTrend();
 }
 function renderSetup() {
-  $('#relay').value = S.relay; $('#pass').value = S.pass; $('#startArgs').value = S.startArgs;
+  $('#relay').value = S.relay; $('#pass').value = S.pass; $('#startArgs').value = S.startArgs; $('#gkKey').value = ''; $('#gkKey').placeholder = getKey() ? 'Key saved on this device' : 'Paste your key here';
   $('#balance').textContent = S.balance != null ? 'Last known GolfKit balance: $' + (S.balance / 1e6).toFixed(2) : '';
   segs();
 }
 function segs() {
-  for (const [id, key] of [['#segView','view'], ['#segHand','hand'], ['#segMode','mode']]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === S[key]);
+  for (const [id, key] of [['#segView','view'], ['#segHand','hand'], ['#segMode','mode'], ['#segConn','conn']]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === S[key]);
+  $('#relayBox').hidden = direct(); $('#keyBox').hidden = !direct();
   const L = live(); $('#mode').textContent = L ? 'Live' : 'Demo'; $('#mode').classList.toggle('live', L);
   $('#demoBanner').hidden = L; $('#costNote').hidden = !L;
 }
@@ -573,9 +595,9 @@ $('#cancelNew').addEventListener('click', () => { pending = null; $('#file').val
 $('#progClose').addEventListener('click', () => { $('#progCard').hidden = true; });
 $('#consentBox').addEventListener('change', e => { S.consent = e.target.checked; saveS(); });
 $('#club').addEventListener('change', e => { S.club = e.target.value; saveS(); });
-for (const [id, key] of [['#segView','view'], ['#segHand','hand'], ['#segMode','mode']]) $(id).addEventListener('click', e => {
+for (const [id, key] of [['#segView','view'], ['#segHand','hand'], ['#segMode','mode'], ['#segConn','conn']]) $(id).addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; S[key] = b.dataset.v; saveS(); segs();
-  if (key === 'mode') { if (b.dataset.v === 'live' && !live()) $('#setupMsg').textContent = 'Add a relay address that starts with https:// to use live mode.'; const h = getHist(); show(h[0] || null); }
+  if (key === 'mode') { if (b.dataset.v === 'live' && !live()) $('#setupMsg').textContent = direct() ? 'Save your key above to use live mode.' : 'Add a relay address that starts with https:// to use live mode.'; const h = getHist(); show(h[0] || null); }
 });
 $('#save').addEventListener('click', () => {
   const u = $('#relay').value.trim();
@@ -588,6 +610,33 @@ $('#test').addEventListener('click', async () => {
   const m = $('#setupMsg'); m.textContent = 'Checking.';
   try { const r = await fetch(base() + '/health', {headers:{'x-coach-pass': $('#pass').value}}); const j = await r.json().catch(() => ({})); m.textContent = r.ok && j.ok ? 'Connected. The relay accepted your passcode. This check is free.' : 'The relay answered ' + r.status + (j.error?.message ? ': ' + j.error.message : '') + '.'; }
   catch { m.textContent = 'Could not reach the relay. Check the address, and that this page\'s address is in the relay\'s allowed origins.'; }
+});
+$('#saveKey').addEventListener('click', () => {
+  const k = $('#gkKey').value.trim(), m = $('#setupMsg');
+  if (!k) { m.textContent = getKey() ? 'Key already saved. Paste a new one to replace it.' : 'Paste your key first.'; return; }
+  if (/\s/.test(k)) { m.textContent = 'That key has spaces in it. Paste it again.'; return; }
+  try { localStorage.setItem(KEYSLOT, k); } catch { m.textContent = 'This browser would not save the key. Private browsing can block it.'; return; }
+  $('#gkKey').value = ''; $('#gkKey').placeholder = 'Key saved on this device';
+  S.mode = 'live'; saveS(); segs(); m.textContent = 'Key saved on this device. Tap Check key to make sure GolfKit accepts calls from this page.';
+  show(getHist()[0] || null);
+});
+$('#clearKey').addEventListener('click', () => {
+  try { localStorage.removeItem(KEYSLOT); } catch {}
+  $('#gkKey').value = ''; $('#gkKey').placeholder = 'Paste your key here';
+  if (direct()) S.mode = 'demo'; saveS(); segs(); $('#setupMsg').textContent = 'Key removed from this device.'; show(getHist()[0] || null);
+});
+$('#checkKey').addEventListener('click', async () => {
+  const m = $('#setupMsg');
+  if (!getKey()) { m.textContent = 'Save your key first.'; return; }
+  m.textContent = 'Checking.';
+  // An unknown field is rejected before any charge, so this check costs nothing.
+  try {
+    const r = await fetch(GK + 'get_swing_status', {method:'POST', headers:{'content-type':'application/json','authorization':'Bearer ' + getKey()}, body:'{"_free_check":true}', referrerPolicy:'no-referrer', credentials:'omit'});
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 || r.status === 403) m.textContent = 'GolfKit answered from this page but turned the key down: ' + (j.error?.message || r.status) + '.';
+    else if (r.status === 400 || r.status === 404 || r.ok) m.textContent = 'GolfKit accepts calls from this page and did not turn the key down. You can analyze a swing now. Nothing was charged.';
+    else m.textContent = 'GolfKit answered ' + r.status + (j.error?.message ? ': ' + j.error.message : '') + '.';
+  } catch { m.textContent = BLOCKED; }
 });
 $('#wipe').addEventListener('click', e => {
   if (e.target.dataset.armed) { store(K.hist, []); store(K.demo, []); delete e.target.dataset.armed; e.target.textContent = 'History cleared'; show(getHist()[0] || null); return; }
