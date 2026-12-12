@@ -415,7 +415,7 @@ function put(url, file, headers, method, onp) {
     const x = new XMLHttpRequest(); x.open(method || 'PUT', url);
     for (const [k, v] of Object.entries(headers || {})) x.setRequestHeader(k, v);
     x.upload.onprogress = e => e.lengthComputable && onp(e.loaded / e.total);
-    x.onload = () => x.status >= 200 && x.status < 300 ? ok() : no(new Error('Upload answered ' + x.status));
+    x.onload = () => x.status >= 200 && x.status < 300 ? ok() : no(new Error('The video store answered ' + x.status + (x.responseText ? ': ' + x.responseText.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200) : '')));
     x.onerror = () => no(new TypeError('Upload blocked'));
     x.send(file);
   });
@@ -433,8 +433,16 @@ async function upload(job, file, onp, ct) {
   const up = typeof raw === 'string' ? {url: raw} : isObj(raw) ? {...raw, url: raw.url || raw.uploadUrl || raw.signedUrl} : {};
   if (!up.method && job.uploadMethod) up.method = job.uploadMethod;
   const hdr = isObj(up.headers) ? up.headers : isObj(job.uploadHeaders) ? job.uploadHeaders : {'content-type': ct};
-  try { if (!up.url) throw new TypeError('no url'); await put(up.url, file, hdr, up.method, onp); return; }
-  catch (e) { if (e instanceof TypeError && direct()) throw new Error('The video store did not accept an upload straight from this page, so the relay is needed for live swings.'); if (!(e instanceof TypeError) || !job.relayUpload?.token) throw e; }
+  if (!up.url) {
+    const keys = Object.keys(job).join(', ') + (isObj(raw) ? ' (upload: ' + Object.keys(raw).join(', ') + ')' : '');
+    throw new Error('GolfKit started the job but its reply had no upload address I could find. Fields it sent: ' + keys + '.');
+  }
+  let host = ''; try { host = new URL(up.url).host; } catch {}
+  try { await put(up.url, file, hdr, up.method, onp); return; }
+  catch (e) {
+    if (e instanceof TypeError && direct()) throw new Error('The video store (' + host + ') did not accept an upload from this page. Sent ' + (up.method || 'PUT') + ' with ' + Object.keys(hdr).join(', ') + (isObj(up.headers) ? ' from GolfKit' : ' (my guess, GolfKit sent none)') + '. Start fields: ' + Object.keys(job).join(', ') + '. Without the store allowing browser uploads, the relay is needed.');
+    if (!(e instanceof TypeError) || !job.relayUpload?.token) throw e;
+  }
   await put(base() + '/upload', file, {'content-type': ct, 'x-coach-pass': S.pass, 'x-upload-token': job.relayUpload.token}, 'PUT', onp);
 }
 const wait = s => new Promise(r => setTimeout(r, s * 1000));
