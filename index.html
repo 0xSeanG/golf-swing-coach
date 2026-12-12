@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Swing coach</title>
+<meta name="claude:search" content="A phone-first golf swing coach. You record or pick a swing video, send it for analysis, and see a swing score, what cost points, key frames, fault checks, coaching drills and metrics against tour ranges, with a history of past swings and a score trend. Fairway-green design with a big score dial. Also called a swing analyzer or golf swing app.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d4d2c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Swing coach">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f4ee,#07150e);--card:light-dark(#fff,#0f2219);--ink:light-dark(#10201a,#edf3ee);--mute:light-dark(#526459,#9db1a4);
+--line:light-dark(#e2dfd3,#1e3a2b);--turf:light-dark(#0d4d2c,#0a3a22);--turf2:light-dark(#0f5a33,#0c4428);--sand:light-dark(#e6d39c,#d2bd7f);
+--flag:light-dark(#d93a24,#ff6b52);--good:light-dark(#1d7a43,#62d391);--soft:light-dark(#eef2ea,#132a1e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.num{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:26px;margin-bottom:10px}h3{font-size:19px}
+p{margin:0 0 8px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.hero{background:var(--turf) repeating-linear-gradient(100deg,transparent 0 44px,rgba(255,255,255,.045) 44px 88px);color:#fff;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:22px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:6px 14px}
+.top h1{font-size:34px}
+.chip{border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600;background:rgba(255,255,255,.14);white-space:nowrap}
+.chip.live{background:var(--sand);color:#1d2a12}
+.heroGrid{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:18px;align-items:center}
+.dial{width:100%;max-width:170px;aspect-ratio:1}
+.dial .trk{stroke:rgba(255,255,255,.16)}.dial .arc{stroke:var(--sand);transition:stroke-dashoffset .8s ease}
+.dial text{fill:#fff;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700}
+.meta{display:flex;flex-direction:column;gap:10px}
+.meta .when{opacity:.82;font-size:15px}
+.heroTitle{font-size:clamp(24px,5.5vw,34px)}
+.rec{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:14px;background:#fff;color:var(--turf);font-weight:600;font-size:17px;border:0;padding:0 18px;width:100%;max-width:300px}
+.rec svg{flex:none}
+.rec input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.hint{font-size:14px;opacity:.85}
+main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+.banner{background:var(--soft);border-radius:12px;padding:10px 14px;margin-top:14px;font-size:15px;color:var(--mute)}
+.banner b{color:var(--ink)}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:10px;background:transparent;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+label.f{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:12px 0 6px}
+select,input[type=text],input[type=url],input[type=password],textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px}
+textarea{min-height:90px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+.btn{min-height:48px;border-radius:12px;border:0;padding:0 18px;font-weight:600;background:var(--turf);color:#fff}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.warn{background:transparent;color:var(--flag);border:1px solid var(--flag)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+video{width:100%;max-height:340px;border-radius:12px;background:#000;display:block}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:4px}
+.steps div{font-size:13px;color:var(--mute);padding-top:8px;border-top:4px solid var(--line)}
+.steps div.on{color:var(--ink);border-color:var(--sand)}.steps div.done{color:var(--ink);border-color:var(--good)}
+.pmsg{margin-top:10px;font-size:15px}
+.err{color:var(--flag)}
+.bars .b{margin-top:10px}
+.bars .lbl{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.bars .lbl span:last-child{font-weight:600;white-space:nowrap}
+.track{height:10px;border-radius:6px;background:var(--soft);overflow:hidden;margin-top:4px}
+.track i{display:block;height:100%;background:var(--flag);border-radius:6px}
+.track.ok i{background:var(--good)}
+.frames{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.frames figure{flex:0 0 min(46%,220px);margin:0;scroll-snap-align:start}
+.frames img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:var(--soft);display:block}
+.frames figcaption{font-size:14px;font-weight:600;margin-top:4px}
+.fnd{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.fnd:first-of-type{border-top:0;margin-top:4px;padding-top:0}
+.sev{display:inline-block;font-size:13px;font-weight:600;border-radius:6px;padding:1px 8px;margin-left:6px;background:var(--soft);color:var(--mute);vertical-align:2px}
+.sev.hi{background:color-mix(in srgb,var(--flag) 16%,transparent);color:var(--flag)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips span{border-radius:999px;padding:5px 12px;font-size:14px;border:1px solid var(--line)}
+.chips span.y{border-color:var(--flag);color:var(--flag);font-weight:600}
+.chips span.n{color:var(--mute)}
+.kv{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:4px 12px;font-size:15px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:600}
+.topic{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.topic:first-of-type{border-top:0;padding-top:0;margin-top:4px}
+.drill{background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:15px}
+.drill b{display:block}
+.met{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.met:first-of-type{border-top:0}
+.met .v{font-weight:600;text-align:right;white-space:nowrap}
+.met .v.out{color:var(--flag)}.met .v.in{color:var(--good)}
+.rng{grid-column:1/-1;position:relative;height:16px;margin-top:2px}
+.rng .ln{position:absolute;left:0;right:0;top:7px;height:2px;background:var(--line)}
+.rng .band{position:absolute;top:3px;height:10px;border-radius:5px;background:color-mix(in srgb,var(--good) 30%,transparent)}
+.rng .dot{position:absolute;top:1px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--ink);border:2px solid var(--card)}
+.rng .dot.out{background:var(--flag)}
+.small{font-size:13px;color:var(--mute)}
+details{margin-top:10px}summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px}
+pre{overflow-x:auto;font-size:12.5px;background:var(--soft);border-radius:10px;padding:10px;max-height:300px}
+.hist{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);padding:12px 0;min-height:60px}
+.hist:first-child{border-top:0}
+.hist .sc{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:30px;width:52px;flex:none;color:var(--turf)}
+:root:not([data-theme=light]) .hist .sc{color:light-dark(var(--turf),var(--sand))}
+.hist .t{flex:1}.hist .t div:last-child{font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#trend{width:100%;height:170px;display:block}
+#trend .ax{stroke:var(--line)}#trend .ln{stroke:var(--turf);fill:none;stroke-width:3}
+:root:not([data-theme=light]) #trend .ln{stroke:light-dark(var(--turf),var(--sand))}
+#trend .pt{fill:var(--card);stroke:var(--flag);stroke-width:2.5}
+#trend text{fill:var(--mute);font-size:12px}
+.consent{border:1px solid var(--sand);background:color-mix(in srgb,var(--sand) 18%,var(--card))}
+.consent label{display:flex;gap:10px;align-items:flex-start;margin-top:8px}
+.consent input{width:22px;height:22px;flex:none;margin-top:2px}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs div{display:flex;max-width:760px;width:100%}
+.tabs button{flex:1;min-height:58px;border:0;background:transparent;font-weight:600;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:14px}
+.tabs button[aria-current=page]{color:var(--ink)}
+.tabs button[aria-current=page] svg{color:var(--flag)}
+[hidden]{display:none!important}
+@media(max-width:420px){.heroGrid{grid-template-columns:minmax(0,130px) minmax(0,1fr);gap:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="hero">
+ <div class="wrap">
+  <div class="top"><h1>Swing coach</h1><span id="mode" class="chip">Demo</span></div>
+  <div class="heroGrid">
+   <svg class="dial" id="dial" viewBox="0 0 180 180" role="img" aria-label="Swing score">
+    <circle class="trk" cx="90" cy="90" r="76" fill="none" stroke-width="14"/>
+    <circle class="arc" id="arc" cx="90" cy="90" r="76" fill="none" stroke-width="14" stroke-linecap="round" transform="rotate(-90 90 90)" stroke-dasharray="477.5" stroke-dashoffset="477.5"/>
+    <text id="dialNum" x="90" y="100" text-anchor="middle" font-size="62">--</text>
+    <text id="dialGrade" x="90" y="130" text-anchor="middle" font-size="20" opacity=".85"></text>
+   </svg>
+   <div class="meta">
+    <div><div class="heroTitle" id="heroTitle">No swings yet</div><div class="when" id="heroWhen">Record one to get your first score</div></div>
+    <label class="rec" id="recBtn">
+     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/></svg>
+     <span>Record or pick a swing</span>
+     <input type="file" id="file" accept="video/*">
+    </label>
+    <div class="hint">One swing, whole body and club in the frame.</div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<main class="wrap">
+ <section id="v-analyze">
+  <div class="banner" id="demoBanner"><b>Demo mode.</b> Results here are sample data. Add your relay in Setup to analyze real swings.</div>
+
+  <div class="card" id="newCard" hidden>
+   <h2>New swing</h2>
+   <video id="preview" playsinline controls muted></video>
+   <p class="small" id="fileInfo"></p>
+   <label class="f">Camera view</label>
+   <div class="seg" id="segView" role="group" aria-label="Camera view">
+    <button type="button" data-v="face_on">Face-on</button><button type="button" data-v="down_the_line">Down the line</button>
+   </div>
+   <label class="f" for="club">Club</label>
+   <select id="club"><option>Driver</option><option>Fairway wood</option><option>Hybrid</option><option>Long iron</option><option selected>Mid iron</option><option>Short iron</option><option>Wedge</option></select>
+   <label class="f">Golfer</label>
+   <div class="seg" id="segHand" role="group" aria-label="Handedness">
+    <button type="button" data-v="right">Right-handed</button><button type="button" data-v="left">Left-handed</button>
+   </div>
+   <div class="card consent" id="consent" hidden>
+    <h3>Before the first upload</h3>
+    <p>GolfKit's analysis partner, Grassy, keeps uploaded videos and results and may use them to improve its models. You can delete any analysis from History, which removes the video and results there too.</p>
+    <label><input type="checkbox" id="consentBox"><span>I'm fine with that for my swing videos</span></label>
+   </div>
+   <div class="row"><button class="btn" id="go" type="button">Analyze swing</button><button class="btn ghost" id="cancelNew" type="button">Cancel</button></div>
+   <p class="small" id="costNote">Each analysis costs about $0.05, plus a few tenths of a cent for status checks and results.</p>
+  </div>
+
+  <div class="card" id="progCard" hidden>
+   <h2>Analyzing</h2>
+   <div class="steps" id="steps"><div>Start</div><div>Upload</div><div>Process</div><div>Results</div></div>
+   <div class="pmsg" id="pmsg"></div>
+   <div class="row" id="progBtns" hidden><button class="btn ghost" id="progClose" type="button">Close</button></div>
+  </div>
+
+  <div id="result"></div>
+ </section>
+
+ <section id="v-history" hidden>
+  <div class="card">
+   <h2 id="trendTitle">Score trend</h2>
+   <svg id="trend" role="img" aria-label="Swing score over time"></svg>
+  </div>
+  <div class="card"><h2>Past swings</h2><div id="histList"></div></div>
+ </section>
+
+ <section id="v-setup" hidden>
+  <div class="card">
+   <h2>Connection</h2>
+   <p>Your GolfKit key lives only in your private relay. This page holds the relay's address and its passcode, never the key.</p>
+   <label class="f" for="relay">Relay address</label>
+   <input type="url" id="relay" placeholder="https://swing-relay.example.workers.dev" autocomplete="off" spellcheck="false">
+   <label class="f" for="pass">Relay passcode</label>
+   <input type="password" id="pass" autocomplete="off">
+   <div class="row"><button class="btn" id="save" type="button">Save</button><button class="btn ghost" id="test" type="button">Test connection</button></div>
+   <p class="pmsg" id="setupMsg"></p>
+   <p class="small" id="balance"></p>
+  </div>
+  <div class="card">
+   <h2>Mode</h2>
+   <div class="seg" id="segMode" role="group" aria-label="Mode">
+    <button type="button" data-v="demo">Demo</button><button type="button" data-v="live">Live</button>
+   </div>
+   <p class="small" style="margin-top:8px">Demo makes up a sample result for any video you pick, so nothing is sent or charged.</p>
+  </div>
+  <div class="card">
+   <h2>Filming tips</h2>
+   <dl class="kv">
+    <dt>Face-on</dt><dd>Phone at hip height, straight across from you, about 3 to 4 metres away.</dd>
+    <dt>Down the line</dt><dd>Phone behind you on your hand line, pointing at the target.</dd>
+    <dt>Framing</dt><dd>Head to feet plus the club at the top, held steady or on a stand.</dd>
+    <dt>Length</dt><dd>Trim to one swing. With several, only the most complete one is analyzed.</dd>
+   </dl>
+   <p class="small" style="margin-top:8px">General filming advice, not GolfKit's own rules.</p>
+  </div>
+  <div class="card">
+   <h2>Advanced</h2>
+   <label class="f" for="startArgs">Extra fields sent when starting an analysis (JSON)</label>
+   <textarea id="startArgs" spellcheck="false">{}</textarea>
+   <p class="small">Leave as {} unless GolfKit asks for a field. A wrong field is rejected before any charge, and the message names it.</p>
+   <div class="row"><button class="btn warn" id="wipe" type="button">Clear history on this phone</button></div>
+  </div>
+ </section>
+</main>
+
+<nav class="tabs" aria-label="Sections"><div>
+ <button type="button" data-tab="analyze" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>Analyze</button>
+ <button type="button" data-tab="history"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></svg>History</button>
+ <button type="button" data-tab="setup"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Setup</button>
+</div></nav>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K = {set:'swingcoach.v1.settings', hist:'swingcoach.v1.history', demo:'swingcoach.v1.demo'};
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+
+const S = Object.assign({relay:'', pass:'', mode:'demo', view:'face_on', club:'Mid iron', hand:'right', consent:false, startArgs:'{}', balance:null}, load(K.set, {}));
+const saveS = () => store(K.set, S);
+const live = () => S.mode === 'live' && /^https:\/\//.test(S.relay);
+
+/* ---------- tolerant readers for GolfKit responses ---------- */
+const isObj = o => o && typeof o === 'object' && !Array.isArray(o);
+const first = (o, keys) => { if (!isObj(o)) return; for (const k of keys) if (o[k] != null) return o[k]; };
+const list = (o, keys) => { const v = Array.isArray(o) ? o : first(o, keys); return Array.isArray(v) ? v : []; };
+const num = v => typeof v === 'number' && isFinite(v) ? v : (typeof v === 'string' && v.trim() !== '' && isFinite(+v) ? +v : (isObj(v) ? num(first(v, ['value','score'])) : null));
+const txt = v => v == null ? '' : typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? String(v) : Array.isArray(v) ? v.map(txt).filter(Boolean).join(' ') : txt(first(v, ['text','title','label','name','summary','message','value']));
+const human = k => String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase());
+const strip = o => { if (!isObj(o)) return o; const c = {...o}; delete c.terms; delete c.usage; delete c.charged; delete c.notChargedReason; return c; };
+
+function normScore(raw) {
+  const s = first(raw, ['scoreCard','swingScore','card']) ?? raw;
+  return {
+    value: num(first(s, ['score','swingScore','value','total'])) ?? num(first(raw, ['score','value','total'])),
+    grade: txt(first(s, ['grade','letterGrade','band','rating'])) || txt(first(raw, ['grade','letterGrade','band','rating'])),
+    deductions: list(s, ['deductions','pointDeductions','costs','whatCostPoints','penalties']).map(d => ({label: txt(first(d, ['label','title','name','metric','reason']) ?? d), points: num(first(d, ['points','pointsLost','deduction','cost','value']))})),
+    breakdown: list(s, ['breakdown','categories','components','phases']).map(b => ({label: txt(first(b, ['label','name','title','phase','category']) ?? b), value: num(first(b, ['score','value','points'])), max: num(first(b, ['max','maxScore','outOf','possible']))}))
+  };
+}
+function normFindings(raw) {
+  const r = first(raw, ['findings']) && !Array.isArray(raw.findings) ? raw.findings : raw;
+  const bf = first(r, ['ballFlight','ballFlightEstimate','flight']);
+  return {
+    items: list(r, ['keyFindings','findings','highlights']).map(f => ({title: txt(first(f, ['title','label','name','finding','summary']) ?? f), detail: txt(first(f, ['detail','description','explanation','why','text'])), severity: txt(first(f, ['severity','priority','level','impact','verdict']))})),
+    faults: list(r, ['faultChecks','faults','swingFaults','checks']).map(f => ({name: txt(first(f, ['name','label','fault','title']) ?? f), hit: first(f, ['detected','present','flagged','found','result','status','verdict']), note: txt(first(f, ['note','detail','severity','description']))})),
+    flight: isObj(bf) ? Object.entries(bf).filter(([k, v]) => v != null && typeof v !== 'object').map(([k, v]) => [human(k), txt(v)]) : (bf ? [['Estimate', txt(bf)]] : [])
+  };
+}
+function normCoaching(raw) {
+  return {
+    summary: txt(first(raw, ['summary','overview','headline'])),
+    topics: list(raw, ['topics','coachingTopics','coaching','items']).map(t => ({
+      title: txt(first(t, ['title','topic','name','label']) ?? t),
+      why: txt(first(t, ['why','summary','guidance','explanation','description','detail'])),
+      feel: txt(first(t, ['feel','cue','swingThought'])),
+      drills: list(t, ['drills','exercises','fixes']).map(d => ({name: txt(first(d, ['name','title','label']) ?? d), how: txt(first(d, ['how','description','instructions','steps','detail']))}))
+    }))
+  };
+}
+function frameSrc(f) {
+  if (typeof f === 'string') return /^(data:image|https:)/.test(f) ? f : 'data:image/jpeg;base64,' + f;
+  const u = first(f, ['dataUrl','dataUri','url','src']);
+  if (typeof u === 'string' && /^(data:image|https:)/.test(u)) return u;
+  const b = first(f, ['data','base64','image','imageBase64']);
+  if (typeof b === 'string') return /^data:image/.test(b) ? b : 'data:' + (txt(first(f, ['mimeType','mediaType','contentType'])) || 'image/jpeg') + ';base64,' + b;
+  return '';
+}
+function normFrames(raw) {
+  return list(raw, ['keyFrameImages','frames','images','keyFrames']).map(f => ({label: txt(first(f, ['label','name','phase','position','caption'])), src: frameSrc(f)})).filter(f => f.src);
+}
+function normMetrics(raw) {
+  return list(raw, ['metrics','measurements','items']).map(m => {
+    const id = txt(first(m, ['id','metric','metricId','key']));
+    const rg = first(m, ['tourRange','proRange','range','tour']);
+    const lo = Array.isArray(rg) ? num(rg[0]) : num(first(rg, ['min','low','lo','p10','from']));
+    const hi = Array.isArray(rg) ? num(rg[1]) : num(first(rg, ['max','high','hi','p90','to']));
+    return {id, label: txt(first(m, ['label','name','title'])) || human(id), value: num(first(m, ['value','measured'])), display: txt(first(m, ['displayValue','display','formatted'])), unit: txt(first(m, ['unit','units'])), err: num(first(m, ['measurementError','error','uncertainty','plusMinus'])), lo, hi, verdict: txt(first(m, ['verdict','status','assessment']))};
+  });
+}
+const normalize = r => ({score: normScore(r.score || {}), findings: normFindings(r.findings || {}), coaching: normCoaching(r.coaching || {}), frames: normFrames(r.frames || {}), metrics: normMetrics(r.metrics || {})});
+
+/* ---------- sample data and drawn key frames ---------- */
+const POSES = {
+  Address: {h:[100,58], s:[[80,90],[120,90]], hp:[[88,148],[112,148]], k:[[84,194],[116,194]], f:[[76,240],[124,240]], hd:[100,166], c:[106,244]},
+  Top:     {h:[96,58], s:[[90,92],[114,92]], hp:[[86,148],[110,148]], k:[[86,194],[114,194]], f:[[76,240],[124,240]], hd:[70,54], c:[138,40]},
+  Impact:  {h:[94,60], s:[[78,94],[118,90]], hp:[[92,148],[116,146]], k:[[88,194],[120,192]], f:[[76,240],[124,240]], hd:[106,166], c:[104,244]},
+  Finish:  {h:[110,56], s:[[100,88],[124,90]], hp:[[100,146],[120,146]], k:[[90,190],[122,194]], f:[[82,232],[124,240]], hd:[132,52], c:[66,72]}
+};
+function poseSVG(n) {
+  const p = POSES[n], L = (a, b, w, c) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], sh = mid(...p.s), hip = mid(...p.hp), body = '#f4f1e6', club = '#d9c48a';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 266"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c6b40"/><stop offset="1" stop-color="#0c3f24"/></linearGradient></defs><rect width="200" height="266" fill="url(#g)"/><ellipse cx="100" cy="246" rx="70" ry="9" fill="#082c19" opacity=".6"/><circle cx="${n === 'Address' || n === 'Top' ? 112 : 150}" cy="${n === 'Address' || n === 'Top' ? 243 : 238}" r="4" fill="#fff"/>` +
+    L(p.hd, p.c, 3, club) + L(p.f[0], p.k[0], 9, body) + L(p.k[0], p.hp[0], 10, body) + L(p.f[1], p.k[1], 9, body) + L(p.k[1], p.hp[1], 10, body) +
+    L(hip, sh, 16, body) + L(p.s[0], p.s[1], 10, body) + L(p.s[0], p.hd, 7, body) + L(p.s[1], p.hd, 7, body) +
+    `<circle cx="${p.h[0]}" cy="${p.h[1]}" r="15" fill="${body}"/><circle cx="${p.hd[0]}" cy="${p.hd[1]}" r="5" fill="#2b2b2b"/></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+function sampleRaw(jitter) {
+  const j = jitter || 0, sc = Math.max(52, Math.min(92, 74 + j));
+  return {
+    score: {score: sc, grade: sc >= 85 ? 'A' : sc >= 72 ? 'B' : sc >= 60 ? 'C' : 'D',
+      deductions: [{label:'Over-the-top move in transition', points:-9}, {label:'Early extension through impact', points:-7}, {label:'Shoulder turn short at the top', points:-5}, {label:'Head sways off the ball', points:-3}, {label:'Ball a touch back in stance', points:-2}].map((d, i) => i === 0 ? {...d, points: d.points - j} : d),
+      breakdown: [{label:'Setup', score:18, max:20}, {label:'Backswing', score:20, max:25}, {label:'Transition', score:16 + j, max:25}, {label:'Impact and finish', score:20, max:30}]},
+    findings: {
+      keyFindings: [
+        {title:'Club comes over the top from the top', detail:'Your shoulders start the downswing, so the club moves outside the hands and swings left across the ball.', severity:'High'},
+        {title:'Hips move toward the ball at impact', detail:'Early extension stands you up and leaves the arms short of room, a common cause of thin and heel strikes.', severity:'Medium'},
+        {title:'Turn stops early', detail:'A shorter shoulder turn means the arms do more of the work to create speed.', severity:'Medium'}],
+      faultChecks: [{name:'Over the top', detected:true}, {name:'Early extension', detected:true}, {name:'Sway', detected:true, note:'mild'}, {name:'Reverse spine', detected:false}, {name:'Casting', detected:false}, {name:'Chicken wing', detected:false}],
+      ballFlight: {shape:'Pull fade', startDirection:'About 3 degrees left', curve:'Moderate left to right', basis:'Club path and face at impact'}},
+    coaching: {
+      summary:'Fix the start of the downswing first. It drives most of the lost points.',
+      topics: [
+        {title:'Start down from the ground, not the shoulders', why:'Letting the lower body lead drops the club onto an inside path.', feel:'Bump the left hip toward the target before the arms move.',
+          drills:[{name:'Pump drill', how:'Swing to the top, pump halfway down twice letting the hips lead, then hit the ball on the third move.'}, {name:'Headcover gate', how:'Set a headcover just outside and behind the ball. Miss it on the way down.'}]},
+        {title:'Keep your hips back through impact', why:'Holding your posture keeps room for the arms and centres contact.', feel:'Seat stays on the wall until the ball is gone.',
+          drills:[{name:'Wall or chair drill', how:'Set up with your seat touching a wall or chair back and keep contact through impact on slow swings.'}]},
+        {title:'Finish the turn', why:'A fuller shoulder turn adds speed without extra effort from the arms.', feel:'Back to the target at the top.',
+          drills:[{name:'Club across the chest', how:'Hold a club across your shoulders and turn until it points past the ball.'}]}]},
+    frames: {keyFrameImages: ['Address','Top','Impact','Finish'].map(n => ({label:n, dataUrl: poseSVG(n)}))},
+    metrics: {metrics: [
+      {id:'shoulder_turn_top', label:'Shoulder turn at top', value:78 + j, unit:'deg', displayValue:(78 + j) + '°', tourRange:{min:85, max:100}, verdict:'below range'},
+      {id:'hip_turn_top', label:'Hip turn at top', value:47, unit:'deg', displayValue:'47°', tourRange:{min:40, max:55}, verdict:'within range'},
+      {id:'x_factor', label:'Shoulder-hip separation', value:31 + j, unit:'deg', displayValue:(31 + j) + '°', tourRange:{min:35, max:50}, verdict:'below range'},
+      {id:'tempo_ratio', label:'Tempo (back to down)', value:2.6, displayValue:'2.6 : 1', tourRange:{min:2.7, max:3.3}, verdict:'below range'},
+      {id:'pelvis_depth_change', label:'Hips toward ball at impact', value:6.1, unit:'cm', displayValue:'6.1 cm', measurementError:1.2, tourRange:{min:-2, max:2}, verdict:'above range'},
+      {id:'head_sway', label:'Head sway in backswing', value:5.4, unit:'cm', displayValue:'5.4 cm', measurementError:1.0, tourRange:{min:0, max:4}, verdict:'above range'},
+      {id:'lead_arm_top', label:'Lead arm angle at top', value:168, unit:'deg', displayValue:'168°', tourRange:{min:160, max:180}, verdict:'within range'}]}
+  };
+}
+const SEED = [{d:-41, j:-12}, {d:-33, j:-9}, {d:-26, j:-6}, {d:-18, j:-5}, {d:-9, j:-2}, {d:-3, j:0}].map((x, i) => {
+  const n = normalize(sampleRaw(x.j)); n.frames = n.frames.slice(1, 3);
+  return {id:'seed' + i, at: Date.now() + x.d * 864e5, mode:'demo', seed:true, view: i % 2 ? 'down_the_line' : 'face_on', club: ['Driver','Mid iron','Wedge'][i % 3], hand:'right', result: n};
+});
+
+/* ---------- history ---------- */
+const getHist = () => S.mode === 'live' ? load(K.hist, []) : load(K.demo, []).concat(SEED).sort((a, b) => b.at - a.at);
+function addHist(rec) {
+  const key = rec.mode === 'live' ? K.hist : K.demo, h = load(key, []);
+  h.unshift(rec); h.splice(40);
+  while (!store(key, h)) { const old = [...h].reverse().find(r => r.result.frames.length); if (!old) { h.pop(); if (!h.length) break; } else old.result.frames = []; }
+}
+function dropHist(id) { for (const k of [K.hist, K.demo]) store(k, load(k, []).filter(r => r.id !== id)); }
+
+/* ---------- relay calls ---------- */
+const base = () => S.relay.replace(/\/+$/, '');
+let lastCost = 0;
+async function tool(name, args) {
+  const r = await fetch(base() + '/tool/' + name, {method:'POST', headers:{'content-type':'application/json','x-coach-pass':S.pass}, body: JSON.stringify(args || {})});
+  const j = await r.json().catch(() => ({}));
+  const u = j.usage || j.error?.usage;
+  if (u) { lastCost += num(u.costMicros) || 0; if (num(u.balanceMicros) != null) { S.balance = num(u.balanceMicros); saveS(); } }
+  if (!r.ok) { const e = new Error(j?.error?.message || ('The relay answered ' + r.status)); e.status = r.status; e.code = j?.error?.code; e.retry = num(j?.retryAfterSeconds ?? j?.error?.retryAfterSeconds); throw e; }
+  return j;
+}
+function put(url, file, headers, method, onp) {
+  return new Promise((ok, no) => {
+    const x = new XMLHttpRequest(); x.open(method || 'PUT', url);
+    for (const [k, v] of Object.entries(headers || {})) x.setRequestHeader(k, v);
+    x.upload.onprogress = e => e.lengthComputable && onp(e.loaded / e.total);
+    x.onload = () => x.status >= 200 && x.status < 300 ? ok() : no(new Error('Upload answered ' + x.status));
+    x.onerror = () => no(new TypeError('Upload blocked'));
+    x.send(file);
+  });
+}
+async function upload(job, file, onp) {
+  const up = job.upload || {}, ct = file.type || 'video/mp4';
+  const hdr = isObj(up.headers) ? up.headers : {'content-type': ct};
+  try { if (!up.url) throw new TypeError('no url'); await put(up.url, file, hdr, up.method, onp); return; }
+  catch (e) { if (!(e instanceof TypeError) || !job.relayUpload?.token) throw e; }
+  await put(base() + '/upload', file, {'content-type': ct, 'x-coach-pass': S.pass, 'x-upload-token': job.relayUpload.token}, 'PUT', onp);
+}
+const wait = s => new Promise(r => setTimeout(r, s * 1000));
+
+/* ---------- progress UI ---------- */
+function step(i, msg, bad) {
+  [...$('#steps').children].forEach((d, k) => { d.className = k < i ? 'done' : k === i ? 'on' : ''; });
+  $('#pmsg').textContent = msg; $('#pmsg').classList.toggle('err', !!bad);
+}
+
+/* ---------- the flow ---------- */
+let pending = null, busy = false;
+async function analyze() {
+  if (busy || !pending) return;
+  const opts = {view: S.view, club: S.club, hand: S.hand}, file = pending;
+  if (live() && !S.consent) { $('#consent').hidden = false; $('#consentBox').focus(); return; }
+  let extra = {};
+  try { extra = JSON.parse(S.startArgs || '{}'); if (!isObj(extra)) throw 0; } catch { alert2('The extra start fields in Setup are not valid JSON.'); return; }
+  busy = true; $('#newCard').hidden = true; $('#progCard').hidden = false; $('#progBtns').hidden = true; lastCost = 0;
+  try {
+    const rec = live() ? await runLive(file, extra) : await runDemo();
+    Object.assign(rec, opts, {id: rec.jobId || ('d' + Date.now()), at: Date.now(), cost: lastCost});
+    addHist(rec); step(4, 'Done.'); $('#progCard').hidden = true; show(rec); window.scrollTo({top: 0, behavior: 'smooth'});
+  } catch (e) {
+    step(-1, e.message || String(e), true); $('#progBtns').hidden = false;
+  } finally { busy = false; pending = null; $('#file').value = ''; }
+}
+async function runDemo() {
+  step(0, 'Starting the analysis.'); await wait(.6);
+  for (let p = 0; p <= 1; p += .2) { step(1, 'Uploading video ' + Math.round(p * 100) + '%'); await wait(.25); }
+  step(2, 'Tracking your body through the swing.'); await wait(1.4);
+  step(3, 'Getting score, findings and drills.'); await wait(.5);
+  const raw = sampleRaw(Math.round(Math.random() * 8 - 2));
+  return {mode:'demo', result: normalize(raw), raw: {score: raw.score, findings: raw.findings, coaching: raw.coaching, metrics: raw.metrics}};
+}
+async function runLive(file, extra) {
+  step(0, 'Starting the analysis.');
+  const job = await tool('start_swing_analysis', extra);
+  const jobId = job.jobId || job.job?.id || job.id;
+  if (!jobId) throw new Error('GolfKit did not return a job id.');
+  step(1, 'Uploading video 0%');
+  await upload(job, file, p => step(1, 'Uploading video ' + Math.round(p * 100) + '%'));
+  step(2, 'Submitting and processing.');
+  const t0 = Date.now(); let st, delay = 5;
+  for (;;) {
+    try { st = await tool('get_swing_status', {jobId}); }
+    catch (e) { if (e.code === 'rate_limited' || e.status === 429) { await wait(e.retry || 10); continue; } throw e; }
+    const s = txt(st.status);
+    if (s === 'ready') break;
+    if (['failed','cancelled','deleted'].includes(s)) throw new Error('The analysis ' + s + (txt(first(st, ['reason','message','error'])) ? ': ' + txt(first(st, ['reason','message','error'])) : '.'));
+    const secs = Math.round((Date.now() - t0) / 1000);
+    step(2, 'Processing (' + s.replace('_', ' ') + ', ' + secs + 's).');
+    if (secs > 420) throw new Error('Still processing after 7 minutes. Check History later.');
+    await wait(delay); if (secs > 30) delay = 8;
+  }
+  step(3, 'Getting score, findings and drills.');
+  const names = {score:'get_swing_score', findings:'get_swing_findings', coaching:'get_swing_coaching', frames:'get_swing_frames', metrics:'get_swing_metrics'};
+  const raw = {}, got = await Promise.allSettled(Object.entries(names).map(([k, n]) => tool(n, {jobId}).then(v => { raw[k] = v; })));
+  if (!raw.score) throw new Error('Could not read the swing score: ' + (got[0].reason?.message || 'unknown error'));
+  const result = normalize(raw);
+  result.frames = await Promise.all(result.frames.map(async f => ({label: f.label, src: await shrink(f.src)})));
+  return {mode:'live', jobId, result, raw: {score: strip(raw.score), findings: strip(raw.findings), coaching: strip(raw.coaching), metrics: strip(raw.metrics)}};
+}
+function shrink(src) {
+  return new Promise(ok => {
+    if (!/^data:image\/(jpe?g|png|webp)/.test(src)) return ok(src);
+    const im = new Image(); im.onload = () => { const w = Math.min(360, im.width), c = document.createElement('canvas'); c.width = w; c.height = Math.round(im.height * w / im.width); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); try { ok(c.toDataURL('image/jpeg', .72)); } catch { ok(src); } };
+    im.onerror = () => ok(src); im.src = src;
+  });
+}
+function alert2(m) { $('#pmsg').textContent = ''; $('#fileInfo').textContent = m; $('#fileInfo').classList.add('err'); }
+
+/* ---------- rendering ---------- */
+const VIEW = {face_on:'Face-on', down_the_line:'Down the line'};
+const fmtDate = t => new Date(t).toLocaleDateString(undefined, {month:'short', day:'numeric'}) + ', ' + new Date(t).toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'});
+let current = null;
+function hero(rec) {
+  const v = rec?.result.score.value, C = 477.5;
+  $('#arc').style.strokeDashoffset = v == null ? C : C * (1 - Math.max(0, Math.min(100, v)) / 100);
+  $('#dialNum').textContent = v == null ? '--' : Math.round(v);
+  $('#dialGrade').textContent = rec?.result.score.grade ? 'Grade ' + rec.result.score.grade : '';
+  $('#heroTitle').textContent = rec ? (rec.result.findings.items[0]?.title || 'Swing score') : 'No swings yet';
+  $('#heroWhen').textContent = rec ? [fmtDate(rec.at), rec.club, VIEW[rec.view]].filter(Boolean).join(' · ') + (rec.mode === 'demo' ? ' · sample' : '') : 'Record one to get your first score';
+}
+function rangeRow(m) {
+  const has = m.lo != null && m.hi != null && m.value != null;
+  const out = has ? (m.value < m.lo || m.value > m.hi) : /outside|below|above|out of/i.test(m.verdict);
+  const shown = m.display || (m.value != null ? m.value + (m.unit ? ' ' + m.unit : '') : '');
+  let bar = '';
+  if (has) {
+    const span = Math.max(m.hi - m.lo, 1e-9), a = Math.min(m.lo, m.value) - span * .35, b = Math.max(m.hi, m.value) + span * .35, P = x => ((x - a) / (b - a) * 100).toFixed(1) + '%';
+    bar = `<div class="rng" aria-hidden="true"><div class="ln"></div><div class="band" style="left:${P(m.lo)};width:calc(${P(m.hi)} - ${P(m.lo)})"></div><div class="dot ${out ? 'out' : ''}" style="left:${P(m.value)}"></div></div>`;
+  }
+  const sub = [m.lo != null && m.hi != null ? 'Tour range ' + m.lo + ' to ' + m.hi + (m.unit ? ' ' + m.unit : '') : '', m.err != null ? '± ' + m.err + (m.unit ? ' ' + m.unit : '') : '', m.verdict].filter(Boolean).join(' · ');
+  return `<div class="met"><div>${esc(m.label)}</div><div class="v ${has ? (out ? 'out' : 'in') : ''}">${esc(shown)}</div>${bar}<div class="small" style="grid-column:1/-1">${esc(sub)}</div></div>`;
+}
+const raws = rec => rec.raw ? `<details><summary>Raw responses</summary><pre>${esc(JSON.stringify(rec.raw, null, 2))}</pre></details>` : '';
+function show(rec) {
+  current = rec; hero(rec);
+  if (!rec) { $('#result').innerHTML = ''; return; }
+  const R = rec.result, sc = R.score, fd = R.findings, co = R.coaching, out = [];
+  if (sc.deductions.length || sc.breakdown.length) {
+    const maxPts = Math.max(1, ...sc.deductions.map(d => Math.abs(d.points || 0)));
+    out.push(`<div class="card"><h2>What cost points</h2><div class="bars">${sc.deductions.map(d => `<div class="b"><div class="lbl"><span>${esc(d.label)}</span><span>${d.points != null ? esc(-Math.abs(d.points)) : ''}</span></div><div class="track"><i style="width:${(Math.abs(d.points || 0) / maxPts * 100).toFixed(0)}%"></i></div></div>`).join('')}</div>` +
+      (sc.breakdown.length ? `<h3 style="margin-top:18px">By phase</h3><div class="bars">${sc.breakdown.map(b => `<div class="b"><div class="lbl"><span>${esc(b.label)}</span><span>${esc(b.value ?? '')}${b.max != null ? ' / ' + esc(b.max) : ''}</span></div><div class="track ok"><i style="width:${b.max ? (b.value / b.max * 100).toFixed(0) : 0}%"></i></div></div>`).join('')}</div>` : '') + `</div>`);
+  }
+  if (R.frames.length) out.push(`<div class="card"><h2>Key frames</h2><div class="frames" tabindex="0" aria-label="Key frames">${R.frames.map(f => `<figure><img src="${esc(f.src)}" alt="${esc(f.label)} position"><figcaption>${esc(f.label)}</figcaption></figure>`).join('')}</div>${rec.mode === 'demo' ? '<p class="small">Sample drawings. Live results show frames from your video.</p>' : ''}</div>`);
+  if (fd.items.length || fd.faults.length || fd.flight.length) out.push(`<div class="card"><h2>Findings</h2>${fd.items.map(f => `<div class="fnd"><h3>${esc(f.title)}${f.severity ? `<span class="sev ${/high|major|severe|critical/i.test(f.severity) ? 'hi' : ''}">${esc(f.severity)}</span>` : ''}</h3>${f.detail ? `<p>${esc(f.detail)}</p>` : ''}</div>`).join('')}` +
+    (fd.faults.length ? `<h3 style="margin-top:16px">Fault checks</h3><div class="chips">${fd.faults.map(f => { const y = f.hit === true || /true|yes|detected|present|flag|fail/i.test(String(f.hit)); return `<span class="${y ? 'y' : 'n'}">${esc(f.name)}${f.note ? ' (' + esc(f.note) + ')' : ''}: ${y ? 'seen' : 'clear'}</span>`; }).join('')}</div>` : '') +
+    (fd.flight.length ? `<h3 style="margin-top:16px">Likely ball flight</h3><dl class="kv">${fd.flight.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : '') + `</div>`);
+  if (co.topics.length || co.summary) out.push(`<div class="card"><h2>Coaching</h2>${co.summary ? `<p><b>${esc(co.summary)}</b></p>` : ''}${co.topics.map(t => `<div class="topic"><h3>${esc(t.title)}</h3>${t.why ? `<p>${esc(t.why)}</p>` : ''}${t.feel ? `<p class="small">Feel: ${esc(t.feel)}</p>` : ''}${t.drills.map(d => `<div class="drill"><b>${esc(d.name)}</b>${esc(d.how)}</div>`).join('')}</div>`).join('')}</div>`);
+  if (R.metrics.length) out.push(`<div class="card"><h2>Measurements</h2>${R.metrics.map(rangeRow).join('')}<p class="small" style="margin-top:8px">${rec.mode === 'demo' ? 'Sample numbers and ranges, not real tour data.' : 'Green band is the tour range for this metric. Ranges are aggregate tour bands, not any one player.'}</p></div>`);
+  const acts = [];
+  if (!rec.seed) acts.push(`<button class="btn ghost" type="button" data-act="forget">Remove from this phone</button>`);
+  if (rec.mode === 'live' && rec.jobId) acts.push(`<button class="btn warn" type="button" data-act="delete">Delete video and results at GolfKit</button>`);
+  out.push(`<div class="card"><p class="small">${esc([fmtDate(rec.at), rec.hand === 'left' ? 'Left-handed' : 'Right-handed', rec.cost ? 'Cost $' + (rec.cost / 1e6).toFixed(3) : '', rec.mode === 'demo' ? 'Sample result' : ''].filter(Boolean).join(' · '))}</p><div class="row">${acts.join('')}</div><p class="pmsg" id="actMsg"></p>${raws(rec)}</div>`);
+  $('#result').innerHTML = out.join('');
+}
+function drawTrend() {
+  const svg = $('#trend'), W = svg.clientWidth || 320, H = 170, pts = getHist().filter(r => r.result.score.value != null).slice(0, 20).reverse();
+  $('#trendTitle').textContent = pts.length > 1 ? `Score trend: ${Math.round(pts[0].result.score.value)} to ${Math.round(pts.at(-1).result.score.value)}` : 'Score trend';
+  if (pts.length < 2) { svg.innerHTML = `<text x="0" y="90">Two or more swings draw a trend here.</text>`; return; }
+  const vs = pts.map(r => r.result.score.value), lo = Math.max(0, Math.floor((Math.min(...vs) - 5) / 10) * 10), hi = Math.min(100, Math.ceil((Math.max(...vs) + 5) / 10) * 10);
+  const X = i => 30 + i * (W - 44) / (pts.length - 1), Y = v => 12 + (hi - v) / (hi - lo) * (H - 40);
+  let g = '';
+  for (let v = lo; v <= hi; v += 10) g += `<line class="ax" x1="30" x2="${W - 8}" y1="${Y(v)}" y2="${Y(v)}"/><text x="0" y="${Y(v) + 4}">${v}</text>`;
+  g += `<polyline class="ln" points="${pts.map((r, i) => X(i) + ',' + Y(r.result.score.value)).join(' ')}"/>`;
+  g += pts.map((r, i) => `<circle class="pt" r="5" cx="${X(i)}" cy="${Y(r.result.score.value)}"><title>${esc(Math.round(r.result.score.value))}</title></circle>`).join('');
+  g += `<text x="30" y="${H - 6}">${esc(new Date(pts[0].at).toLocaleDateString(undefined, {month:'short', day:'numeric'}))}</text><text x="${W - 8}" y="${H - 6}" text-anchor="end">${esc(new Date(pts.at(-1).at).toLocaleDateString(undefined, {month:'short', day:'numeric'}))}</text>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g;
+}
+const trendRO = new ResizeObserver(drawTrend);
+function renderHist() {
+  const h = getHist();
+  $('#histList').innerHTML = h.length ? h.map(r => `<button class="hist" type="button" data-id="${esc(r.id)}"><span class="sc">${esc(r.result.score.value != null ? Math.round(r.result.score.value) : '--')}</span><span class="t"><div>${esc(fmtDate(r.at))}${r.mode === 'demo' ? ' · sample' : ''}</div><div>${esc([r.club, VIEW[r.view], r.result.findings.items[0]?.title].filter(Boolean).join(' · '))}</div></span></button>`).join('') + (S.mode === 'demo' ? '<p class="small">Sample swings, shown in demo mode only.</p>' : '') : '<p class="small">No swings yet. Your analyses are kept on this phone only.</p>';
+  drawTrend();
+}
+function renderSetup() {
+  $('#relay').value = S.relay; $('#pass').value = S.pass; $('#startArgs').value = S.startArgs;
+  $('#balance').textContent = S.balance != null ? 'Last known GolfKit balance: $' + (S.balance / 1e6).toFixed(2) : '';
+  segs();
+}
+function segs() {
+  for (const [id, key] of [['#segView','view'], ['#segHand','hand'], ['#segMode','mode']]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === S[key]);
+  const L = live(); $('#mode').textContent = L ? 'Live' : 'Demo'; $('#mode').classList.toggle('live', L);
+  $('#demoBanner').hidden = L; $('#costNote').hidden = !L;
+}
+function tab(name) {
+  for (const s of ['analyze','history','setup']) $('#v-' + s).hidden = s !== name;
+  for (const b of document.querySelectorAll('.tabs button')) { if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+  if (name === 'history') { renderHist(); trendRO.observe($('#trend')); } else trendRO.unobserve($('#trend'));
+  if (name === 'setup') renderSetup();
+}
+
+/* ---------- events ---------- */
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) tab(b.dataset.tab); });
+$('#file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  pending = f; tab('analyze');
+  $('#preview').src = URL.createObjectURL(f);
+  $('#fileInfo').classList.remove('err');
+  $('#fileInfo').textContent = (f.size / 1048576).toFixed(1) + ' MB' + (f.size > 95 * 1048576 ? '. That is over the relay\'s 95 MB limit, so trim the clip first.' : '');
+  $('#club').value = S.club; $('#consent').hidden = !(live() && !S.consent); $('#consentBox').checked = S.consent;
+  $('#newCard').hidden = false; $('#progCard').hidden = true; segs();
+  $('#newCard').scrollIntoView({behavior:'smooth', block:'start'});
+});
+$('#go').addEventListener('click', () => { if (pending && pending.size > 95 * 1048576) return; analyze(); });
+$('#cancelNew').addEventListener('click', () => { pending = null; $('#file').value = ''; $('#newCard').hidden = true; });
+$('#progClose').addEventListener('click', () => { $('#progCard').hidden = true; });
+$('#consentBox').addEventListener('change', e => { S.consent = e.target.checked; saveS(); });
+$('#club').addEventListener('change', e => { S.club = e.target.value; saveS(); });
+for (const [id, key] of [['#segView','view'], ['#segHand','hand'], ['#segMode','mode']]) $(id).addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; S[key] = b.dataset.v; saveS(); segs();
+  if (key === 'mode') { if (b.dataset.v === 'live' && !live()) $('#setupMsg').textContent = 'Add a relay address that starts with https:// to use live mode.'; const h = getHist(); show(h[0] || null); }
+});
+$('#save').addEventListener('click', () => {
+  const u = $('#relay').value.trim();
+  if (u && !/^https:\/\/[^\s/]+/.test(u)) { $('#setupMsg').textContent = 'The relay address must start with https://'; return; }
+  S.relay = u; S.pass = $('#pass').value; S.startArgs = $('#startArgs').value.trim() || '{}';
+  if (u && S.mode === 'demo') S.mode = 'live';
+  saveS(); segs(); $('#setupMsg').textContent = 'Saved.'; const h = getHist(); show(h[0] || null);
+});
+$('#test').addEventListener('click', async () => {
+  const m = $('#setupMsg'); m.textContent = 'Checking.';
+  try { const r = await fetch(base() + '/health', {headers:{'x-coach-pass': $('#pass').value}}); const j = await r.json().catch(() => ({})); m.textContent = r.ok && j.ok ? 'Connected. The relay accepted your passcode. This check is free.' : 'The relay answered ' + r.status + (j.error?.message ? ': ' + j.error.message : '') + '.'; }
+  catch { m.textContent = 'Could not reach the relay. Check the address, and that this page\'s address is in the relay\'s allowed origins.'; }
+});
+$('#wipe').addEventListener('click', e => {
+  if (e.target.dataset.armed) { store(K.hist, []); store(K.demo, []); delete e.target.dataset.armed; e.target.textContent = 'History cleared'; show(getHist()[0] || null); return; }
+  e.target.dataset.armed = 1; e.target.textContent = 'Tap again to clear history';
+});
+$('#histList').addEventListener('click', e => { const b = e.target.closest('.hist'); if (!b) return; const r = getHist().find(x => x.id === b.dataset.id); if (r) { tab('analyze'); show(r); window.scrollTo({top:0}); } });
+$('#result').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-act]'); if (!b || !current) return;
+  if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = b.dataset.act === 'delete' ? 'Tap again to delete at GolfKit' : 'Tap again to remove'; return; }
+  if (b.dataset.act === 'forget') { dropHist(current.id); show(getHist()[0] || null); return; }
+  b.disabled = true; $('#actMsg').textContent = 'Deleting at GolfKit.';
+  try { await tool('delete_swing_analysis', {jobId: current.jobId}); dropHist(current.id); $('#actMsg').textContent = 'Deleted at GolfKit and removed from this phone.'; setTimeout(() => show(getHist()[0] || null), 1200); }
+  catch (err) { b.disabled = false; $('#actMsg').textContent = err.retry ? 'GolfKit is still processing it. Try again in ' + err.retry + ' seconds.' : err.message; }
+});
+
+segs();
+show(getHist()[0] || null);
+}
+</script>
+</body>
+</html>

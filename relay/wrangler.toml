@@ -1,0 +1,32 @@
+name = "swing-coach-relay"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+# Exact origins allowed to call the relay from a browser, comma-separated.
+ALLOWED_ORIGINS = "https://golf.seangoodwin.blog,http://localhost:8000"
+MAX_UPLOAD_MB = "95"
+DAILY_ANALYSIS_CAP = "20"
+
+# Per-IP rate limits. Period must be 10 or 60 seconds.
+[[ratelimits]]
+name = "RL_START"
+namespace_id = "7101"
+  [ratelimits.simple]
+  limit = 5
+  period = 60
+
+[[ratelimits]]
+name = "RL_CALLS"
+namespace_id = "7102"
+  [ratelimits.simple]
+  limit = 60
+  period = 60
+
+# Optional daily cap on analyses. Create it with:
+#   npx wrangler kv namespace create COUNTER
+# then paste the id it prints below and remove the leading #s.
+# [[kv_namespaces]]
+# binding = "COUNTER"
+# id = "paste-id-here"
