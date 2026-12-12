@@ -405,7 +405,9 @@ async function tool(name, args) {
   const j = await r.json().catch(() => ({}));
   const u = j.usage || j.error?.usage;
   if (u) { lastCost += num(u.costMicros) || 0; if (num(u.balanceMicros) != null) { S.balance = num(u.balanceMicros); saveS(); } }
-  if (!r.ok) { const e = new Error(j?.error?.message || ('The relay answered ' + r.status)); e.status = r.status; e.code = j?.error?.code; e.retry = num(j?.retryAfterSeconds ?? j?.error?.retryAfterSeconds); throw e; }
+  if (!r.ok) { const e = new Error(j?.error?.message || ((direct() ? 'GolfKit' : 'The relay') + ' answered ' + r.status)); e.status = r.status; e.code = j?.error?.code; e.retry = num(j?.retryAfterSeconds ?? j?.error?.retryAfterSeconds); throw e; }
+  // GolfKit answers { data, usage }; hand back the data, keeping the relay's upload token if it added one.
+  if (isObj(j.data)) return Object.assign({}, j.data, j.relayUpload ? {relayUpload: j.relayUpload} : {});
   return j;
 }
 function put(url, file, headers, method, onp) {
@@ -418,9 +420,19 @@ function put(url, file, headers, method, onp) {
     x.send(file);
   });
 }
-async function upload(job, file, onp) {
-  const up = job.upload || {}, ct = file.type || 'video/mp4';
-  const hdr = isObj(up.headers) ? up.headers : {'content-type': ct};
+function videoType(file) {
+  const t = (file.type || '').toLowerCase(), ext = (file.name || '').toLowerCase().split('.').pop();
+  if (['video/mp4','video/quicktime','video/webm'].includes(t)) return t;
+  if (ext === 'mov' || ext === 'qt') return 'video/quicktime';
+  if (ext === 'webm') return 'video/webm';
+  if (ext === 'mp4' || ext === 'm4v') return 'video/mp4';
+  return t.startsWith('video/') ? t : 'video/mp4';
+}
+async function upload(job, file, onp, ct) {
+  const raw = job.upload ?? job.uploadUrl ?? job.upload_url;
+  const up = typeof raw === 'string' ? {url: raw} : isObj(raw) ? {...raw, url: raw.url || raw.uploadUrl || raw.signedUrl} : {};
+  if (!up.method && job.uploadMethod) up.method = job.uploadMethod;
+  const hdr = isObj(up.headers) ? up.headers : isObj(job.uploadHeaders) ? job.uploadHeaders : {'content-type': ct};
   try { if (!up.url) throw new TypeError('no url'); await put(up.url, file, hdr, up.method, onp); return; }
   catch (e) { if (e instanceof TypeError && direct()) throw new Error('The video store did not accept an upload straight from this page, so the relay is needed for live swings.'); if (!(e instanceof TypeError) || !job.relayUpload?.token) throw e; }
   await put(base() + '/upload', file, {'content-type': ct, 'x-coach-pass': S.pass, 'x-upload-token': job.relayUpload.token}, 'PUT', onp);
@@ -460,17 +472,20 @@ async function runDemo() {
 }
 async function runLive(file, extra) {
   step(0, 'Starting the analysis.');
-  const job = await tool('start_swing_analysis', extra);
+  const ct = videoType(file);
+  if (ct !== 'video/mp4' && ct !== 'video/quicktime' && ct !== 'video/webm') throw new Error('GolfKit takes MP4, MOV or WebM videos. This file is ' + ct + '.');
+  const args = Object.assign({contentType: ct, sizeBytes: file.size, view: S.view, handedness: S.hand}, S.club ? {club: S.club} : {}, extra);
+  const job = await tool('start_swing_analysis', args);
   const jobId = job.jobId || job.job?.id || job.id;
   if (!jobId) throw new Error('GolfKit did not return a job id.');
   step(1, 'Uploading video 0%');
-  await upload(job, file, p => step(1, 'Uploading video ' + Math.round(p * 100) + '%'));
+  await upload(job, file, p => step(1, 'Uploading video ' + Math.round(p * 100) + '%'), ct);
   step(2, 'Submitting and processing.');
   const t0 = Date.now(); let st, delay = 5;
   for (;;) {
     try { st = await tool('get_swing_status', {jobId}); }
     catch (e) { if (e.code === 'rate_limited' || e.status === 429) { await wait(e.retry || 10); continue; } throw e; }
-    const s = txt(st.status);
+    const s = txt(st.status ?? st.job?.status ?? st.state).toLowerCase();
     if (s === 'ready') break;
     if (['failed','cancelled','deleted'].includes(s)) throw new Error('The analysis ' + s + (txt(first(st, ['reason','message','error'])) ? ': ' + txt(first(st, ['reason','message','error'])) : '.'));
     const secs = Math.round((Date.now() - t0) / 1000);

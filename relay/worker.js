@@ -82,8 +82,11 @@ export default {
       // Wrap the signed upload URL in a short-lived token so the relay can carry
       // the upload itself if the browser cannot PUT to the URL directly. The
       // relay will only ever PUT to a URL it signed here.
-      if (starting && up.ok && body && body.upload && typeof body.upload.url === 'string' && body.upload.url.startsWith('https://')) {
-        const claims = {u: body.upload.url, m: body.upload.method || 'PUT', h: body.upload.headers || null, exp: Math.floor(Date.now() / 1000) + TOKEN_TTL_S};
+      // GolfKit answers { data, usage }; the upload details sit inside data.
+      const d = body && body.data && typeof body.data === 'object' ? body.data : body;
+      const upl = d && (typeof d.upload === 'string' ? {url: d.upload} : d.upload || (d.uploadUrl ? {url: d.uploadUrl} : null));
+      if (starting && up.ok && upl && typeof upl.url === 'string' && upl.url.startsWith('https://')) {
+        const claims = {u: upl.url, m: upl.method || 'PUT', h: upl.headers || null, exp: Math.floor(Date.now() / 1000) + TOKEN_TTL_S};
         body.relayUpload = {token: await signToken(claims, env.UPLOAD_SIGNING_KEY)};
       }
       return reply(up.status, body);
